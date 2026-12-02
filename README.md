@@ -11,7 +11,7 @@ A detector trained on normal traffic uses an alarm threshold; transferring that 
 
 ## Getting started
 
-The two commands below were tested with **Python PYTHON_SURUMU**, NumPy, SciPy and scikit-learn installed. `requirements.txt` lists the full planned stack; it is not version-pinned and the entire file was not installed in this test.
+The two commands below were tested with Python 3.12.10, NumPy, SciPy and scikit-learn installed. `requirements.txt` lists the full planned stack; it is not version-pinned and the entire file was not installed in this test.
 
 ```bash
 python -m venv .venv
