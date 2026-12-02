@@ -21,6 +21,7 @@ python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 python src/theory_bound.py       # reproduces the theoretical bounds (Table 3 of the proposal)
+python -m src.ocad_tt.run_v0 --demo   # v0 skeleton on synthetic data (real datasets: next step)
 ```
 Datasets are not stored in this repository. Download them from the University of Queensland NetFlow datasets page and place them under `data/`.
 
@@ -30,5 +31,8 @@ Datasets are not stored in this repository. Download them from the University of
 - `docs/` GP1 report and notes
 - `data/` local datasets (git-ignored)
 
+## Tech stack
+Python 3, pandas/NumPy, scikit-learn (Isolation Forest), PyTorch (autoencoder), SciPy (theory bounds), SHAP, Streamlit, Git/GitHub.
+
 ## Status
-Work in progress. v0 is due in January 2027.
+Work in progress. Week 2: project skeleton runs (`--demo`). v0 is due in January 2027.
