@@ -2,6 +2,8 @@ numpy
 pandas
 scipy
 scikit-learn
+pytest
+# added in later weeks:
 torch
 shap
 streamlit
