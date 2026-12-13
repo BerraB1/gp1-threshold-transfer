@@ -15,6 +15,7 @@ data/
   NF-UNSW-NB15-v2.csv
   NF-CSE-CIC-IDS2018-v2.csv
 ```
+Place each CSV directly in data/ with exactly these names; the commands below expect these paths.
 
 These directory names are a suggested convention, **not** paths consumed by the current code. The eventual loader must explicitly document its required filenames and paths. Dataset versions, download instructions, usage terms and citations should be checked on the provider page before use or redistribution; no specific license is assumed here.
 
