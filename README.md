@@ -58,7 +58,7 @@ According to the project proposal: Berra — data pipeline, coordination, WP4 an
 
 ## Status
 
-## Current status (week 3, updated 13 Dec 2026)
+## Current status (week 3)
 
 **Done this week**
 - Real-data loader `load_netflow()` for NF-UNSW-NB15-v2 (39 features, IP/port dropped).
