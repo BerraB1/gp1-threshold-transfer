@@ -58,4 +58,16 @@ According to the project proposal: Berra — data pipeline, coordination, WP4 an
 
 ## Status
 
-Week 2: a synthetic-data skeleton and theory script run. Data loading, real-data preparation, the autoencoder, additional threshold methods, explanations and the panel are future work. Repository: https://github.com/BerraB1/gp1-threshold-transfer. The Teams link is managed by the team and is not published here.
+## Current status (week 3, updated 13 Dec 2026)
+
+**Done this week**
+- Real-data loader `load_netflow()` for NF-UNSW-NB15-v2 (39 features, IP/port dropped).
+- Isolation Forest trained on real UNSW normal flows (within-dataset ROC-AUC 0.8625).
+- NF-CSE-CIC-IDS2018-v2 size and format check (18.9 M flows, chunked reading needed).
+
+**Next week**
+- Stratified CIC subsample and the first end-to-end scenario with real data.
+- Threshold methods on the saved scores.
+
+**Open questions**
+- After removing IP/port, about 90% of UNSW flows share a feature vector with another flow; the train/test split design needs to be agreed with the advisor.
