@@ -12,8 +12,8 @@ The `--demo` run of `src.ocad_tt.run_v0` uses synthetic data. The loader `src/oc
 ```text
 data/
   README.md
-  NF-UNSW-NB15-v2/        # extracted dataset files
-  NF-CSE-CIC-IDS2018-v2/  # extracted dataset files
+  NF-UNSW-NB15-v2.csv
+  NF-CSE-CIC-IDS2018-v2.csv
 ```
 
 These directory names are a suggested convention, **not** paths consumed by the current code. The eventual loader must explicitly document its required filenames and paths. Dataset versions, download instructions, usage terms and citations should be checked on the provider page before use or redistribution; no specific license is assumed here.
