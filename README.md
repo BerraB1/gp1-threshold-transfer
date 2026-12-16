@@ -58,16 +58,17 @@ According to the project proposal: Berra — data pipeline, coordination, WP4 an
 
 ## Status
 
-## Current status (week 3)
+## Current status (week 4)
 
 **Done this week**
-- Real-data loader `load_netflow()` for NF-UNSW-NB15-v2 (39 features, IP/port dropped).
-- Isolation Forest trained on real UNSW normal flows (within-dataset ROC-AUC 0.8625).
-- NF-CSE-CIC-IDS2018-v2 size and format check (18.9 M flows, chunked reading needed).
+- Deduplication (`load_netflow()`) and chunked loading support for `NF-CSE-CIC-IDS2018-v2` implemented in `src/ocad_tt/data.py` (`NF-UNSW-NB15-v2`: 2,390,275 raw flows reduced to 241,206 unique flows across 39 behavioral features).
+- Label-free and reference threshold methods (`src/ocad_tt/thresholds.py` with `method="higher"`), evaluation metrics (`src/ocad_tt/evaluate.py`), and disjoint target scenario sampling (`src/ocad_tt/scenarios.py`) implemented with automated `pytest` coverage.
+- GP1 report sections (Sections 1.4, 2, 7, 8, and 9 with Streamlit wireframes) updated in `docs/GP1_Report_OCAD-TT.docx`.
 
 **Next week**
-- Stratified CIC subsample and the first end-to-end scenario with real data.
-- Threshold methods on the saved scores.
+- Run end-to-end `v0` on real data (`NF-UNSW-NB15-v2` → `NF-CSE-CIC-IDS2018-v2`) and record CIC dataset statistics in `data/README.md`.
+- Complete Section 5 (ConOps), Section 4 NFR runtime metrics, and remaining report updates ahead of GP1 submission.
 
 **Open questions**
+- Confirm the flow-level `train / validation / calibration / test` split rule for deduplicated `NF-UNSW-NB15-v2` (241,206 unique flows) with the advisor at the 18 December meeting.
 - After removing IP/port, about 90% of UNSW flows share a feature vector with another flow; the train/test split design needs to be agreed with the advisor.
