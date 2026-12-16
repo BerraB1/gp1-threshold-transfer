@@ -52,8 +52,9 @@ def test_direct_transfer_leaves_about_alpha_of_source_scores_above():
 
 def test_direct_transfer_known_value():
     s = np.arange(1, 101, dtype=float)             # 1..100
-    assert th.percentile_threshold(s, 0.10) == pytest.approx(np.quantile(s, 0.90))
-    assert th.percentile_threshold(s, 0.10) == pytest.approx(90.1)
+    # method="higher": the threshold is one of the scores (it used to be 90.1 with interpolation)
+    assert th.percentile_threshold(s, 0.10) == pytest.approx(np.quantile(s, 0.90, method="higher"))
+    assert th.percentile_threshold(s, 0.10) == pytest.approx(91.0)
 
 
 # ---------- alert budget ----------
@@ -114,4 +115,58 @@ def test_clean_reference_grows_when_alpha_shrinks():
 def test_clean_reference_equals_quantile_of_normal_part_only():
     s, y = _mixture(0.10)
     for a in ALPHAS:
-        assert th.clean_reference(s, y, a) == pytest.approx(np.quantile(s[y == 0], 1 - a))
+        expected = np.quantile(s[y == 0], 1 - a, method="higher")
+        assert th.clean_reference(s, y, a) == pytest.approx(expected)
+
+
+# ---------- k-th largest score (method="higher") ----------
+def test_threshold_is_the_kth_largest_score():
+    # 1000 scores 1..1000, alpha = 0.01 -> k = n * alpha = 10 -> the 10th largest score is 991
+    s = np.arange(1, 1001, dtype=float)
+    assert th.percentile_threshold(s, 0.01) == 991.0
+    assert np.sort(s)[::-1][10 - 1] == 991.0
+
+
+def test_threshold_is_always_one_of_the_scores():
+    s = _normal_scores(n=1_234)
+    for a in ALPHAS:
+        assert th.percentile_threshold(s, a) in s
+
+
+def test_at_most_k_scores_are_above_the_threshold():
+    s = np.arange(1, 1001, dtype=float)
+    thr = th.percentile_threshold(s, 0.01)
+    assert int(np.sum(s > thr)) <= 10          # never more than n * alpha alarms
+
+
+@needs("alert_budget")
+def test_alert_budget_is_the_kth_largest_score():
+    s = np.arange(1, 1001, dtype=float)
+    assert th.alert_budget(s, 0.01) == 991.0
+
+
+# ---------- MAD = 0 ----------
+@needs("robust_mad")
+def test_robust_mad_raises_when_mad_is_zero():
+    # more than half of the scores are identical -> MAD = 0 -> no sensible threshold
+    s = np.array([5.0, 5.0, 5.0, 5.0, 9.0])
+    with pytest.raises(ValueError, match="MAD"):
+        th.robust_mad(s, 0.01)
+
+
+@needs("robust_mad")
+def test_robust_mad_all_equal_scores_raises():
+    with pytest.raises(ValueError):
+        th.robust_mad(np.full(100, 2.5), 0.05)
+
+
+# ---------- bad input ----------
+def test_empty_scores_raise():
+    with pytest.raises(ValueError):
+        th.percentile_threshold([], 0.01)
+
+
+@pytest.mark.parametrize("bad_alpha", [0.0, 1.0, -0.1, 1.5])
+def test_alpha_outside_0_1_raises(bad_alpha):
+    with pytest.raises(ValueError):
+        th.percentile_threshold([1.0, 2.0, 3.0], bad_alpha)
