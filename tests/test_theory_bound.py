@@ -3,9 +3,12 @@
 Expected values were computed independently with SciPy:
     bound = Beta(k, n - k + 1).ppf(0.95), k = max(1, round(n * alpha))
 """
+import runpy
+from pathlib import Path
+
 import pytest
 
-from src.theory_bound import fpr_upper_bound
+from src.theory_bound import fpr_upper_bound, main
 
 # (alpha, n): 95% upper bound -- the nine cells of Table 3
 TABLE3 = {
@@ -36,3 +39,23 @@ def test_bound_gets_tighter_with_more_calibration_data():
 
 def test_appendix_b_claim_2_99_times_alpha():
     assert fpr_upper_bound(0.001, 1_000) / 0.001 == pytest.approx(2.99, abs=0.01)
+
+
+# ---------- command-line table (python -m src.theory_bound) ----------
+def test_main_prints_table3_and_the_50k_rows(capsys):
+    main()
+    out = capsys.readouterr().out.splitlines()
+    assert out[0].split() == ["alpha", "n", "n*alpha", "upper95", "upper/alpha"]
+    assert len(out) == 1 + 9 + 3                      # header + nine Table 3 cells + three n = 50,000 rows
+    first = out[1].split()                            # alpha = 0.001, n = 1000
+    assert first[:3] == ["0.001", "1000", "1"]
+    assert float(first[3]) == pytest.approx(0.00299, abs=1e-5)
+    assert float(first[4]) == pytest.approx(2.99, abs=0.01)
+    assert out[-3].startswith("n=50000 0.001")
+
+
+def test_running_the_file_as_a_script_prints_the_same_table(capsys):
+    script = Path(__file__).resolve().parents[1] / "src" / "theory_bound.py"
+    runpy.run_path(str(script), run_name="__main__")
+    out = capsys.readouterr().out
+    assert out.startswith("alpha  n  n*alpha  upper95  upper/alpha")

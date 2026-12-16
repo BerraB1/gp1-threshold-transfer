@@ -170,3 +170,16 @@ def test_empty_scores_raise():
 def test_alpha_outside_0_1_raises(bad_alpha):
     with pytest.raises(ValueError):
         th.percentile_threshold([1.0, 2.0, 3.0], bad_alpha)
+
+
+# ---------- clean_reference: bad input ----------
+@needs("clean_reference")
+def test_clean_reference_length_mismatch_raises():
+    with pytest.raises(ValueError, match="same length"):
+        th.clean_reference([1.0, 2.0, 3.0], [0, 0], 0.01)
+
+
+@needs("clean_reference")
+def test_clean_reference_without_normal_flows_raises():
+    with pytest.raises(ValueError, match="no normal"):
+        th.clean_reference([1.0, 2.0, 3.0], [1, 1, 1], 0.01)
