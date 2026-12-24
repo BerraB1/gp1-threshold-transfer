@@ -3,8 +3,9 @@ pandas
 scipy
 scikit-learn
 pytest
-# added in later weeks:
-torch
+pytest-cov
+torch          # autoencoder (src/ocad_tt/models.py); the CPU build is enough
+# planned for later weeks:
 shap
 streamlit
 matplotlib
