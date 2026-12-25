@@ -11,17 +11,43 @@ A detector trained on normal traffic uses an alarm threshold; transferring that 
 
 ## Getting started
 
-The two commands below were tested with Python 3.12.10, NumPy, SciPy and scikit-learn installed. `requirements.txt` lists the full planned stack; it is not version-pinned and the entire file was not installed in this test.
+This section installs the project on your own computer and checks that it works. Every command is run from the repository root (the folder that contains `README.md`).
+
+**What you need**
+
+| | |
+|---|---|
+| Python | 3.12 or newer (tested with 3.12 and 3.13) |
+| Disk | about 3 GB for the packages (PyTorch is the largest) and about 10 GB for the real datasets |
+| Memory | 8 GB is enough for `--demo`; 16 GB is recommended for the real NF-CSE-CIC-IDS2018-v3 file |
+| System | Windows, macOS or Linux; no GPU needed |
+
+### 1. Get the code
+
+```bash
+git clone https://github.com/BerraB1/gp1-threshold-transfer.git
+cd gp1-threshold-transfer
+```
+
+### 2. Create a virtual environment and install the packages
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
+source .venv/bin/activate        # Windows PowerShell: .venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
+```
+
+`requirements.txt` is not version-pinned. PyTorch is needed only for the autoencoder. If its installation is slow or fails, you can still run Isolation Forest with the smaller set `python -m pip install numpy pandas scipy scikit-learn pytest`; the autoencoder tests are then skipped and the autoencoder gives a message that asks you to install PyTorch.
+
+### 3. Check the installation
+
+```bash
+python -m pytest
 python src/theory_bound.py
 python -m src.ocad_tt.run_v0 --demo
 ```
 
-The demo uses generated data, not benchmark flows. Example output for `--demo` with the default seed (values can differ with dependency versions):
+All tests should pass. The demo uses generated data, not benchmark flows. Example output for `--demo` with the default seed (values can differ with dependency versions):
 
 ```text
 alpha                  : 0.01
@@ -36,9 +62,35 @@ Example theoretical-bound output (`alpha n n*alpha upper95 upper/alpha`):
 0.001 1000 1 0.00299 2.99
 ```
 
-The bound assumes calibration and test normals have the same distribution; it is not a guarantee for cross-network transfer. The demo uses α = 0.01, whereas the 0.001 line above is a different theoretical setting. Run `python -m src.ocad_tt.run_v0 --help` for options.
+The bound assumes calibration and test normals have the same distribution; it is not a guarantee for cross-network transfer. The demo uses α = 0.01, whereas the 0.001 line above is a different theoretical setting. Run `python -m src.ocad_tt.run_v0 --help` for all options.
 
-See [data/README.md](data/README.md) for planned dataset setup and [notebooks/01_demo_v0.ipynb](notebooks/01_demo_v0.ipynb) for an interactive walkthrough. To use the notebook, install Jupyter separately (`python -m pip install notebook`) and run `jupyter notebook` from the repository root.
+### 4. Put the datasets in `data/`
+
+The datasets are not in the repository. Download NF-UNSW-NB15-v3 and NF-CSE-CIC-IDS2018-v3 from the [University of Queensland NIDS datasets page](https://staff.itee.uq.edu.au/marius/NIDS_datasets/), extract them if needed and place the CSV files directly in `data/`:
+
+```text
+data/
+  NF-UNSW-NB15-v3.csv
+  NF-CSE-CIC-IDS2018-v3.csv
+```
+
+Git ignores everything in `data/` except its README, so the files cannot be committed by mistake. [data/README.md](data/README.md) lists the columns that the loader uses and the dataset statistics. Check the provider page for usage terms before using or sharing the data.
+
+### 5. Run v0 on the real data
+
+See [How to run v0](#how-to-run-v0) below. To try your own data, use a CSV file with the same columns as the NF-v3 files and pass its path with `--unsw` (source network) and `--target` (target network).
+
+### Common problems
+
+| Message | What to do |
+|---|---|
+| `ModuleNotFoundError: No module named 'src'` | Run the command from the repository root, not from a sub-folder. |
+| `No module named pytest` | Use `python -m pip install pytest` and run `python -m pytest`. |
+| PowerShell refuses `Activate.ps1` | Run `Set-ExecutionPolicy -Scope Process RemoteSigned`, then activate again. |
+| `AutoencoderModel needs PyTorch` | Run `python -m pip install torch` (the CPU version is enough). |
+| `MemoryError` while reading the CIC file | Close other programs, or use a computer with more memory (the department's laboratory computers). |
+
+See [notebooks/01_demo_v0.ipynb](notebooks/01_demo_v0.ipynb) for an interactive walkthrough. To use the notebook, install Jupyter separately (`python -m pip install notebook`) and run `jupyter notebook` from the repository root.
 
 ## How to run v0
 
