@@ -134,10 +134,10 @@ According to the project proposal: Berra — data pipeline, coordination, WP4 an
 
 ## Status
 
-## Current status (week 4)
+## Current status (week 5)
 
 **Done this week**
-- Deduplication (`load_netflow()`) and chunked loading support for `NF-CSE-CIC-IDS2018-v2` implemented in `src/ocad_tt/data.py` (`NF-UNSW-NB15-v2`: 2,390,275 raw flows reduced to 241,206 unique flows across 39 behavioral features).
+ - Data loading pipeline (`src/ocad_tt/data.py`) updated for NetFlow v3 datasets (`NF-UNSW-NB15-v3` and `NF-CSE-CIC-IDS2018-v3`): duplicate flows are retained (no deduplication), and IP, port, and timestamp columns are excluded from model features (timestamps are used strictly for chronological ordering).
 - Label-free and reference threshold methods (`src/ocad_tt/thresholds.py` with `method="higher"`), evaluation metrics (`src/ocad_tt/evaluate.py`), and disjoint target scenario sampling (`src/ocad_tt/scenarios.py`) implemented with automated `pytest` coverage.
 - GP1 report sections (Sections 1.4, 2, 7, 8, and 9 with Streamlit wireframes) updated in `docs/GP1_Report_OCAD-TT.docx`.
 
@@ -146,5 +146,4 @@ According to the project proposal: Berra — data pipeline, coordination, WP4 an
 - Complete Section 5 (ConOps), Section 4 NFR runtime metrics, and remaining report updates ahead of GP1 submission.
 
 **Open questions**
-- Confirm the flow-level `train / validation / calibration / test` split rule for deduplicated `NF-UNSW-NB15-v2` (241,206 unique flows) with the advisor at the 18 December meeting.
-- After removing IP/port, about 90% of UNSW flows share a feature vector with another flow; the train/test split design needs to be agreed with the advisor.
+- **Resolved (17 December meeting):** Duplicate flows are kept and data is split chronologically using NetFlow v3 timestamps (UNSW: first 200,000 normal flows for training, next 50,000 for validation, remainder for test; CIC: early window for calibration, later window for test). Confirmation on dropping IP/port columns is pending advisor reply.
