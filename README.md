@@ -7,7 +7,7 @@ Label-free threshold setting in one-class network anomaly detection. Graduation 
 
 ## Problem and planned v0
 
-A detector trained on normal traffic uses an alarm threshold; transferring that threshold to a different network may cause excessive false alarms or missed attacks. The planned v0 trains Isolation Forest on normal NF-UNSW-NB15-v2 traffic, sets a source validation threshold, transfers it unchanged to NF-CSE-CIC-IDS2018-v2 and reports the target false positive rate (FPR) and violation ratio (FPR / α). The real-data scenario runs end to end (see [How to run v0](#how-to-run-v0)).
+A detector trained on normal traffic uses an alarm threshold; transferring that threshold to a different network may cause excessive false alarms or missed attacks. v0 trains Isolation Forest (or a small autoencoder) on normal NF-UNSW-NB15-v3 traffic, sets a source validation threshold, transfers it unchanged to NF-CSE-CIC-IDS2018-v3 and compares it with three thresholds computed on the target network, reporting the target false positive rate (FPR) and violation ratio (FPR / α). Duplicate flows are kept and every split is by time. The real-data scenario runs end to end (see [How to run v0](#how-to-run-v0)).
 
 ## Getting started
 
@@ -71,8 +71,10 @@ The datasets are not in the repository. Download NF-UNSW-NB15-v3 and NF-CSE-CIC-
 ```text
 data/
   NF-UNSW-NB15-v3.csv
-  NF-CSE-CIC-IDS2018-v3.csv
+  NF-CICIDS2018-v3.csv
 ```
+
+Both downloads are zip packages; the CSV is inside the package's own `data/` folder. NF-CSE-CIC-IDS2018-v3 is delivered as `NF-CICIDS2018-v3.csv` (4.2 GB); keep that name.
 
 Git ignores everything in `data/` except its README, so the files cannot be committed by mistake. [data/README.md](data/README.md) lists the columns that the loader uses and the dataset statistics. Check the provider page for usage terms before using or sharing the data.
 
@@ -94,27 +96,67 @@ See [notebooks/01_demo_v0.ipynb](notebooks/01_demo_v0.ipynb) for an interactive 
 
 ## How to run v0
 
-Put the two CSV files from the University of Queensland NetFlow datasets page in `data/` (they are not in the repository), then run from the repository root:
+Put the two NF-v3 CSV files in `data/` (see step 4 above; they are not in the repository), then run from the repository root:
 
 ```bash
-python -m src.ocad_tt.run_v0 --unsw data/NF-UNSW-NB15-v2.csv --target data/NF-CSE-CIC-IDS2018-v2.csv
+python -m src.ocad_tt.data data/NF-UNSW-NB15-v3.csv          # check the file and the time split
+python -m src.ocad_tt.train_if data/NF-UNSW-NB15-v3.csv      # train on UNSW, within-dataset ROC-AUC
+python -m src.ocad_tt.run_v0 --unsw data/NF-UNSW-NB15-v3.csv --target data/NF-CICIDS2018-v3.csv
 ```
 
-What it does: trains Isolation Forest on normal NF-UNSW-NB15-v2 flows (60/15/25 split of the normals, duplicates removed after dropping IP/port), sets the direct-transfer threshold on the validation normals, draws a 200,000-flow NF-CSE-CIC-IDS2018-v2 sample (1% attacks) and splits it into a calibration and a test set with no shared flow. The alert budget and median + k(α) × MAD thresholds are computed on the unlabeled calibration scores; the clean reference uses the labels and is only for comparison. Options: `--alpha` (default 0.01), `--seed`, `--n-target`, `--attack-rate` (0 = normal flows only), `--cal-frac`.
+What `run_v0` does:
 
-Result of the first run (α = 0.01, seed 0, laptop CPU, Python 3.13.7, 16 Dec 2026; total run time about 82 s in two runs (81.5 s and 82.3 s), of which about 72 s is reading the 3.22 GB CIC file; 5 very large CIC values are clipped to 1e30 for float32, which does not change any score):
+1. **Source (NF-UNSW-NB15-v3), split by time, duplicates kept.** Normal flows are sorted by `FLOW_START_MILLISECONDS`: the first 200,000 train the model, the next 50,000 are validation, and every later flow is the in-domain test set. IP/port and the two time columns are not model features (47 features remain).
+2. **Direct threshold** = (1 − α) quantile of the validation scores.
+3. **Target (NF-CICIDS2018-v3), time-ordered scenario.** A 200,000-flow sample: the calibration half comes from the EARLY period and the test half from the LATE period (every calibration flow starts before every test flow), each with 1% attacks.
+4. The alert budget and median + k(α) × MAD thresholds are computed on the unlabeled calibration scores; the clean reference uses the labels and is only for comparison.
+
+Options: `--model` (`iforest` default, or `autoencoder`), `--alpha` (default 0.01), `--seed`, `--n-train`, `--n-val`, `--n-target`, `--attack-rate` (0 = normal flows only), `--cal-frac`. Large files are read in two passes (time and label first, then only the needed rows), so the 20-million-flow CIC file never has to fit in memory.
+
+### Results (week 5, NF-v3, split by time, duplicates kept)
+
+Laptop CPU, Python 3.13.7, α = 0.01, seed 0, Isolation Forest, 29 Dec 2026.
+
+`python -m src.ocad_tt.data data/NF-UNSW-NB15-v3.csv`: 2,365,424 flows (2,237,731 normal, 127,693 attack), 47 features, 22 Jan → 18 Feb 2015. Time split: 200,000 train | 50,000 validation | 2,097,958 test (1,987,727 normal + 110,231 attack, all nine attack types present).
+
+`python -m src.ocad_tt.train_if data/NF-UNSW-NB15-v3.csv` (31 s):
 
 ```text
-source in-domain test FPR (direct threshold): 0.0104 (violation ratio 1.04)
-theoretical 95% FPR bound for n = 29975 validation normals: 0.01097 (1.10 x alpha)
-method             threshold      FPR FPR/alpha  recall precision     F1
-(a) direct            0.6425   0.0011      0.11   0.024     0.185  0.042
-(b) alert budget      0.5735   0.0096      0.96   0.063     0.062  0.063
-(c) median+k*MAD      0.4657   0.1651     16.51   0.886     0.051  0.097
-(d) clean ref.        0.5716   0.0103      1.03   0.064     0.059  0.061
+mean test score  normal: 0.4200 | attack: 0.4843  (OK, attacks higher)
+within-dataset ROC-AUC: 0.8812  (target >= 0.80)
+AUC per attack type: Analysis 0.8587 | Backdoor 0.8923 | DoS 0.8564 | Exploits 0.8621 | Fuzzers 0.8993
+                     Generic 0.9019 | Reconnaissance 0.8787 | Shellcode 0.8790 | Worms 0.8549
 ```
 
-The direct threshold gives about ten times fewer false alarms than planned on the target network (and misses most attacks), the alert budget stays close to α, and the MAD rule breaks (16.5 × α). These are single-run results (one seed, one direction, one α); the full study repeats them over seeds, directions, α values and calibration sizes.
+`python -m src.ocad_tt.run_v0 --unsw data/NF-UNSW-NB15-v3.csv --target data/NF-CICIDS2018-v3.csv` (74 s):
+
+```text
+source: train normals 22 Jan 2015 11:49 -> 14:03 | validation normals 50000 | later test normals 1987727
+target: 20115529 flows | calibration 100000 (EARLY: 14 Feb 2018 12:28 -> 21 Feb 21:02, 1% attacks)
+                        | test 100000 (LATE: 21 Feb 2018 21:02 -> 2 Mar 20:04, 99000 normal + 1000 attack)
+source in-domain test FPR (direct threshold): 0.0111 (violation ratio 1.11)
+theoretical 95% FPR bound for n = 50000 validation normals: 0.01074 (1.07 x alpha)
+method             threshold      FPR FPR/alpha  recall precision     F1
+(a) direct            0.6327   0.1706     17.06   0.042     0.002  0.005
+(b) alert budget      0.7262   0.0088      0.88   0.001     0.001  0.001
+(c) median+k*MAD      0.6310   0.1725     17.25   0.042     0.002  0.005
+(d) clean ref.        0.7262   0.0088      0.88   0.001     0.001  0.001
+```
+
+Same run with the autoencoder, `--model autoencoder` (PyTorch CPU, 85 s):
+
+```text
+source in-domain test FPR (direct threshold): 0.0089 (violation ratio 0.89)
+method             threshold      FPR FPR/alpha  recall precision     F1
+(a) direct            0.2133   0.9986     99.86   1.000     0.010  0.020
+(b) alert budget     14.3437   0.0095      0.95   0.005     0.005  0.005
+(c) median+k*MAD     12.4647   0.1026     10.26   0.020     0.002  0.004
+(d) clean ref.       14.3503   0.0095      0.95   0.005     0.005  0.005
+```
+
+Inside UNSW the direct threshold keeps the planned false alarm rate (1.11 × α, close to the 1.07 × bound). Moved unchanged to CIC it gives 17 times more false alarms than planned; median + k × MAD breaks in the same way. With the autoencoder the effect is even larger: the reconstruction errors of CIC flows are on a different scale, so the moved threshold raises an alarm for 99.9% of the normal CIC flows (99.86 × α). In both cases the label-free alert budget, computed on earlier CIC traffic, stays at α on later CIC traffic (0.88 × α and 0.95 × α) and matches the labelled clean reference. Recall on CIC is very low for every threshold that keeps false alarms near α (the autoencoder's direct threshold reaches recall 1.0 only because it flags almost every flow): the UNSW-trained model hardly separates CIC attacks from CIC normal traffic, which is a limitation of cross-network detection, not of the threshold methods. The 200,000 training normals cover about two hours of UNSW traffic. These are single-run results (one seed, one direction, one α); the full study repeats them over seeds, directions, α values and calibration sizes.
+
+Earlier result (weeks 3–4, NF-v2, duplicates removed, random split): direct 0.11 × α, alert budget 0.96 × α, MAD 16.51 × α. It is replaced by the run above, because removing duplicates shrank NF-UNSW-NB15-v2 from 2,390,275 to 241,206 flows (advisor, 17 Dec: keep the data, split by time).
 
 ## Repository structure
 
@@ -141,8 +183,9 @@ According to the project proposal: Berra — data pipeline, coordination, WP4 an
 - Label-free and reference threshold methods (`src/ocad_tt/thresholds.py` with `method="higher"`), evaluation metrics (`src/ocad_tt/evaluate.py`), and disjoint target scenario sampling (`src/ocad_tt/scenarios.py`) implemented with automated `pytest` coverage.
 - GP1 report sections (Sections 1.4, 2, 7, 8, and 9 with Streamlit wireframes) updated in `docs/GP1_Report_OCAD-TT.docx`.
 
+- v0 re-run on NF-v3 with the time split and all duplicates kept: `train_if.py` (ROC-AUC 0.8812) and `run_v0.py` (UNSW → CIC, results in [How to run v0](#how-to-run-v0)); dataset statistics in `data/README.md`.
+
 **Next week**
-- Run end-to-end `v0` on real data (`NF-UNSW-NB15-v2` → `NF-CSE-CIC-IDS2018-v2`) and record CIC dataset statistics in `data/README.md`.
 - Complete Section 5 (ConOps), Section 4 NFR runtime metrics, and remaining report updates ahead of GP1 submission.
 
 **Open questions**
