@@ -143,7 +143,18 @@ method             threshold      FPR FPR/alpha  recall precision     F1
 (d) clean ref.        0.7262   0.0088      0.88   0.001     0.001  0.001
 ```
 
-Inside UNSW the direct threshold keeps the planned false alarm rate (1.11 × α, close to the 1.07 × bound). Moved unchanged to CIC it gives 17 times more false alarms than planned; median + k × MAD breaks in the same way. The label-free alert budget, computed on earlier CIC traffic, stays at α on later CIC traffic (0.88 × α) and matches the labelled clean reference. Recall on CIC is very low with every threshold: the UNSW-trained model hardly separates CIC attacks from CIC normal traffic, which is a limitation of cross-network detection, not of the threshold methods. The 200,000 training normals cover about two hours of UNSW traffic. These are single-run results (one seed, one direction, one α); the full study repeats them over seeds, directions, α values and calibration sizes.
+Same run with the autoencoder, `--model autoencoder` (PyTorch CPU, 85 s):
+
+```text
+source in-domain test FPR (direct threshold): 0.0089 (violation ratio 0.89)
+method             threshold      FPR FPR/alpha  recall precision     F1
+(a) direct            0.2133   0.9986     99.86   1.000     0.010  0.020
+(b) alert budget     14.3437   0.0095      0.95   0.005     0.005  0.005
+(c) median+k*MAD     12.4647   0.1026     10.26   0.020     0.002  0.004
+(d) clean ref.       14.3503   0.0095      0.95   0.005     0.005  0.005
+```
+
+Inside UNSW the direct threshold keeps the planned false alarm rate (1.11 × α, close to the 1.07 × bound). Moved unchanged to CIC it gives 17 times more false alarms than planned; median + k × MAD breaks in the same way. With the autoencoder the effect is even larger: the reconstruction errors of CIC flows are on a different scale, so the moved threshold raises an alarm for 99.9% of the normal CIC flows (99.86 × α). In both cases the label-free alert budget, computed on earlier CIC traffic, stays at α on later CIC traffic (0.88 × α and 0.95 × α) and matches the labelled clean reference. Recall on CIC is very low for every threshold that keeps false alarms near α (the autoencoder's direct threshold reaches recall 1.0 only because it flags almost every flow): the UNSW-trained model hardly separates CIC attacks from CIC normal traffic, which is a limitation of cross-network detection, not of the threshold methods. The 200,000 training normals cover about two hours of UNSW traffic. These are single-run results (one seed, one direction, one α); the full study repeats them over seeds, directions, α values and calibration sizes.
 
 Earlier result (weeks 3–4, NF-v2, duplicates removed, random split): direct 0.11 × α, alert budget 0.96 × α, MAD 16.51 × α. It is replaced by the run above, because removing duplicates shrank NF-UNSW-NB15-v2 from 2,390,275 to 241,206 flows (advisor, 17 Dec: keep the data, split by time).
 
