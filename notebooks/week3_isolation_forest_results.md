@@ -1,5 +1,7 @@
 # Week 3: Isolation Forest on real NF-UNSW-NB15-v2 data
 
+> **Update (week 5, 29 Dec 2026):** these week-3 results used NF-UNSW-NB15-v2 with duplicates removed and a random split (241,206 flows). They are replaced by the NF-UNSW-NB15-v3 run with all duplicates kept and a time split (first 200,000 normals train, next 50,000 validation, later flows test): `python -m src.ocad_tt.train_if data/NF-UNSW-NB15-v3.csv` gives **ROC-AUC 0.8812** on 2,097,958 later test flows (1,987,727 normal + 110,231 attack); per attack type 0.8549 (Worms) to 0.9019 (Generic). See the README section "How to run v0".
+
 Owner: Aslıhan Kaçmaz. Run on 10 Dec 2026 (Python 3.13.7, Windows laptop).
 
 ## How to reproduce
